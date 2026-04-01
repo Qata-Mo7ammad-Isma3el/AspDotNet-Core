@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clean Architecture & CQRS — Project Structure Reference</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Sora:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f1117;
+            --bg2: #161b27;
+            --bg3: #1e2535;
+            --bg4: #252d42;
+            --border: rgba(255, 255, 255, 0.07);
+            --border2: rgba(255, 255, 255, 0.12);
+            --text: #e2e8f7;
+            --muted: #7a85a0;
+            --accent: #4f8ef7;
+            --accent2: #6ee7b7;
+            --accent3: #fbbf24;
+            --accent4: #f472b6;
+            --accent5: #a78bfa;
+            --red: #f87171;
+            --mono: 'JetBrains Mono', monospace;
+            --sans: 'Sora', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--sans);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ── Layout ── */
+        .wrap {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 0 2rem 5rem;
+        }
+
+        /* ── Hero ── */
+        .hero {
+            padding: 3.5rem 0 2.5rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2.5rem;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(79, 142, 247, 0.12);
+            border: 1px solid rgba(79, 142, 247, 0.25);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 1rem;
+        }
+
+        .hero h1 {
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 700;
+            line-height: 1.15;
+            background: linear-gradient(135deg, #e2e8f7 0%, #7aa3f4 60%, #6ee7b7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: .75rem;
+        }
+
+        .hero p {
+            color: var(--muted);
+            font-size: 1rem;
+            max-width: 580px;
+        }
+
+        /* ── TOC ── */
+        .toc {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 3rem;
+        }
+
+        .toc a {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: all .18s;
+        }
+
+        .toc a:hover {
+            color: var(--accent);
+            border-color: rgba(79, 142, 247, 0.4);
+        }
+
+        /* ── Section headers ── */
+        .section {
+            margin-bottom: 3rem;
+            scroll-margin-top: 80px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 1.25rem;
+        }
+
+        .section-num {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: rgba(79, 142, 247, 0.15);
+            border: 1px solid rgba(79, 142, 247, 0.3);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .section h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .section-desc {
+            color: var(--muted);
+            font-size: .875rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── Cards ── */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.1rem 1.25rem;
+            transition: border-color .2s, transform .15s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: var(--card-accent, var(--accent));
+            border-radius: 12px 12px 0 0;
+        }
+
+        .card:hover {
+            border-color: var(--border2);
+            transform: translateY(-2px);
+        }
+
+        .card-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--card-accent, var(--accent));
+            margin-bottom: .5rem;
+        }
+
+        .card h3 {
+            font-size: .9rem;
+            font-weight: 600;
+            margin-bottom: .35rem;
+        }
+
+        .card p {
+            font-size: .8rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .card-dep {
+            margin-top: .75rem;
+            padding-top: .75rem;
+            border-top: 1px solid var(--border);
+            font-size: .75rem;
+            color: var(--muted);
+        }
+
+        .card-dep span {
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: .7rem;
+        }
+
+        /* ── Flow diagram ── */
+        .flow-diagram {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+        }
+
+        .flow-inner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0;
+            min-width: 320px;
+        }
+
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.5rem;
+        }
+
+        .flow-node {
+            background: var(--bg3);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            padding: .5rem 1rem;
+            font-size: .8rem;
+            font-weight: 600;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .flow-node.entry {
+            background: rgba(79, 142, 247, 0.12);
+            border-color: rgba(79, 142, 247, 0.35);
+            color: var(--accent);
+        }
+
+        .flow-node.core {
+            background: rgba(110, 231, 183, 0.10);
+            border-color: rgba(110, 231, 183, 0.3);
+            color: var(--accent2);
+        }
+
+        .flow-node.external {
+            background: rgba(167, 139, 250, 0.10);
+            border-color: rgba(167, 139, 250, 0.3);
+            color: var(--accent5);
+        }
+
+        .flow-node.shared {
+            background: rgba(251, 191, 36, 0.08);
+            border-color: rgba(251, 191, 36, 0.25);
+            color: var(--accent3);
+        }
+
+        .flow-arrow {
+            color: var(--muted);
+            font-size: 1.2rem;
+            line-height: 1;
+        }
+
+        .flow-arrow-v {
+            color: var(--muted);
+            font-size: 1.2rem;
+            text-align: center;
+            padding: .25rem 0;
+        }
+
+        .flow-note {
+            font-size: .75rem;
+            color: var(--muted);
+            text-align: center;
+            margin-top: 1rem;
+            font-style: italic;
+        }
+
+        .flow-bracket {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            background: rgba(110, 231, 183, 0.05);
+            border: 1px dashed rgba(110, 231, 183, 0.2);
+            border-radius: 8px;
+            padding: .75rem 1.25rem;
+        }
+
+        /* ── Tree view ── */
+        .tree {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .tree-header {
+            padding: .6rem 1rem;
+            background: var(--bg3);
+            border-bottom: 1px solid var(--border);
+            font-family: var(--mono);
+            font-size: .7rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .dot-r {
+            background: #f87171;
+        }
+
+        .dot-y {
+            background: #fbbf24;
+        }
+
+        .dot-g {
+            background: #34d399;
+        }
+
+        .tree-body {
+            padding: 1rem 1.25rem;
+            font-family: var(--mono);
+            font-size: .78rem;
+            line-height: 2;
+            overflow-x: auto;
+        }
+
+        .tree-body .dir {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .tree-body .file {
+            color: var(--text);
+        }
+
+        .tree-body .comment {
+            color: var(--muted);
+        }
+
+        .tree-body .highlight-line {
+            background: rgba(79, 142, 247, 0.06);
+            border-left: 2px solid var(--accent);
+            margin-left: -1.25rem;
+            padding-left: calc(1.25rem - 2px);
+            display: block;
+        }
+
+        /* ── Tables ── */
+        .ref-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .82rem;
+        }
+
+        .ref-table th {
+            text-align: left;
+            font-size: .7rem;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: .5rem .75rem;
+            border-bottom: 1px solid var(--border2);
+            background: var(--bg3);
+        }
+
+        .ref-table td {
+            padding: .6rem .75rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        .ref-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ref-table tr:hover td {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .ref-table code {
+            font-family: var(--mono);
+            font-size: .75rem;
+            background: var(--bg3);
+            color: var(--accent4);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+
+        .ref-table .ex {
+            color: var(--muted);
+            font-size: .75rem;
+        }
+
+        .table-wrap {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── Code block ── */
+        .code-block {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .code-block .code-header {
+            padding: .5rem 1rem;
+            background: var(--bg3);
+            border-bottom: 1px solid var(--border);
+            font-family: var(--mono);
+            font-size: .7rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .code-block pre {
+            padding: 1.25rem;
+            overflow-x: auto;
+            font-family: var(--mono);
+            font-size: .78rem;
+            line-height: 1.8;
+            color: var(--text);
+        }
+
+        .kw {
+            color: #93c5fd;
+        }
+
+        .str {
+            color: #86efac;
+        }
+
+        .fn {
+            color: #fde68a;
+        }
+
+        .cm {
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        .pn {
+            color: #f9a8d4;
+        }
+
+        /* ── Callout ── */
+        .callout {
+            background: rgba(79, 142, 247, 0.07);
+            border: 1px solid rgba(79, 142, 247, 0.2);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 10px;
+            font-size: .85rem;
+        }
+
+        .callout-icon {
+            font-size: 1rem;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .callout-body {
+            color: var(--text);
+        }
+
+        .callout-body strong {
+            color: var(--accent);
+        }
+
+        .callout.warn {
+            background: rgba(251, 191, 36, 0.07);
+            border-color: rgba(251, 191, 36, 0.2);
+        }
+
+        .callout.warn .callout-body strong {
+            color: var(--accent3);
+        }
+
+        .callout.success {
+            background: rgba(110, 231, 183, 0.07);
+            border-color: rgba(110, 231, 183, 0.2);
+        }
+
+        .callout.success .callout-body strong {
+            color: var(--accent2);
+        }
+
+        /* ── Summary table (bottom) ── */
+        .layer-badge {
+            display: inline-block;
+            font-size: .7rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+        }
+
+        .badge-blue {
+            background: rgba(79, 142, 247, 0.15);
+            color: var(--accent);
+        }
+
+        .badge-green {
+            background: rgba(110, 231, 183, 0.15);
+            color: var(--accent2);
+        }
+
+        .badge-purple {
+            background: rgba(167, 139, 250, 0.15);
+            color: var(--accent5);
+        }
+
+        .badge-amber {
+            background: rgba(251, 191, 36, 0.15);
+            color: var(--accent3);
+        }
+
+        .badge-red {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--red);
+        }
+
+        .badge-pink {
+            background: rgba(244, 114, 182, 0.15);
+            color: var(--accent4);
+        }
+
+        /* ── Divider ── */
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 2.5rem 0;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 600px) {
+            .wrap {
+                padding: 0 1rem 4rem;
+            }
+
+            .hero {
+                padding: 2rem 0 1.5rem;
+            }
+
+            .flow-row {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrap">
+
+        <!-- ── Hero ── -->
+        <header class="hero">
+            <div class="hero-badge">📐 Architecture Reference</div>
+            <h1>Clean Architecture<br>with CQRS</h1>
+            <p>A complete visual reference for the project's layered structure — from project root down to individual
+                folders and their roles.</p>
+        </header>
+
+        <!-- ── TOC ── -->
+        <nav class="toc">
+            <a href="#overview">Overview</a>
+            <a href="#dependency-flow">Dependency flow</a>
+            <a href="#core">Core layer</a>
+            <a href="#domain">Domain</a>
+            <a href="#application">Application</a>
+            <a href="#external">External layer</a>
+            <a href="#api">API project</a>
+            <a href="#summary">Layer summary</a>
+        </nav>
+
+        <!-- ══════════════════════════════════
+       § 1 — Top-level overview
+  ═══════════════════════════════════════ -->
+        <section class="section" id="overview">
+            <div class="section-header">
+                <div class="section-num">1</div>
+                <h2>Top-level structure</h2>
+            </div>
+            <p class="section-desc">Every file in the repo lives under one of two root folders — <code
+                    style="font-family:var(--mono);font-size:.8rem;background:var(--bg3);padding:1px 6px;border-radius:4px;color:var(--accent4)">src</code>
+                for production code and <code
+                    style="font-family:var(--mono);font-size:.8rem;background:var(--bg3);padding:1px 6px;border-radius:4px;color:var(--accent4)">test</code>
+                for validation code that never ships.</p>
+
+            <div class="cards">
+                <div class="card" style="--card-accent: var(--accent)">
+                    <div class="card-label">Production</div>
+                    <h3>📁 src/</h3>
+                    <p>All code that runs in your deployed application. Compiled, bundled, and shipped to production.
+                    </p>
+                </div>
+                <div class="card" style="--card-accent: var(--accent3)">
+                    <div class="card-label">Validation</div>
+                    <h3>🧪 test/</h3>
+                    <p>All testing code that validates your source. Runs during development and CI — never in
+                        production.</p>
+                </div>
+            </div>
+
+            <div class="tree">
+                <div class="tree-header"><span class="dot dot-r"></span><span class="dot dot-y"></span><span
+                        class="dot dot-g"></span> project root</div>
+                <div class="tree-body">
+                    <pre>project/
+┣━━ <span class="dir">src/</span>         <span class="comment">← ships to production</span>
+┃    ┣━━ <span class="dir">Core/</span>
+┃    ┣━━ <span class="dir">External/</span>
+┃    ┣━━ <span class="dir">API/</span>
+┃    ┗━━ <span class="dir">SharedKernel/</span>
+┗━━ <span class="dir">test/</span>        <span class="comment">← development & CI only</span></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══════════════════════════════════
+       § 2 — Src breakdown
+  ═══════════════════════════════════════ -->
+        <section class="section" id="src-breakdown">
+            <div class="section-header">
+                <div class="section-num">2</div>
+                <h2>Inside <code style="font-size:1rem;font-family:var(--mono)">src/</code> — The four pillars</h2>
+            </div>
+            <p class="section-desc">The source folder is divided into four distinct projects, each with a clear
+                responsibility and strict dependency rules.</p>
+
+            <div class="cards">
+                <div class="card" style="--card-accent: var(--accent2)">
+                    <div class="card-label">Core</div>
+                    <h3>🫀 Core/</h3>
+                    <p>The heart of your business — Domain entities, business rules, and Application use cases.</p>
+                    <div class="card-dep">Dependencies: <span>none</span> — zero external framework deps</div>
+                </div>
+                <div class="card" style="--card-accent: var(--accent5)">
+                    <div class="card-label">External</div>
+                    <h3>🌐 External/</h3>
+                    <p>The outside world — Database, Email, Payment gateways, File storage, and other infrastructure
+                        concerns.</p>
+                    <div class="card-dep">Implements: <span>interfaces from Core</span></div>
+                </div>
+                <div class="card" style="--card-accent: var(--accent)">
+                    <div class="card-label">Entry point</div>
+                    <h3>🚪 API/</h3>
+                    <p>The front door — ASP.NET Core Web API. Controllers, middleware, and app startup configuration.
+                    </p>
+                    <div class="card-dep">Depends on: <span>Core + External</span></div>
+                </div>
+                <div class="card" style="--card-accent: var(--accent3)">
+                    <div class="card-label">Shared</div>
+                    <h3>🔧 SharedKernel/</h3>
+                    <p>Common utilities — Reusable helpers, extensions, and cross-cutting concerns shared across all
+                        layers.</p>
+                    <div class="card-dep">Used by: <span>all layers</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══════════════════════════════════
+       § 3 — Dependency Flow
+  ═══════════════════════════════════════ -->
+        <section class="section" id="dependency-flow">
+            <div class="section-header">
+                <div class="section-num">3</div>
+                <h2>Dependency flow — critical!</h2>
+            </div>
+            <p class="section-desc">Dependencies always point <em>inward</em>. Outer layers know about inner layers,
+                never the reverse. This is the core rule of Clean Architecture.</p>
+
+            <div class="flow-diagram">
+                <div class="flow-inner">
+                    <div class="flow-node entry">API — Entry Point</div>
+                    <div class="flow-arrow-v">↓</div>
+                    <div class="flow-row">
+                        <div class="flow-node core">Core</div>
+                        <div class="flow-arrow">←——</div>
+                        <div class="flow-node external">External</div>
+                    </div>
+                    <div class="flow-arrow-v" style="margin-top:.5rem">↑ both depend on</div>
+                    <div class="flow-row" style="margin-top:.25rem">
+                        <div class="flow-bracket">
+                            <div class="flow-node shared">SharedKernel — used by all</div>
+                        </div>
+                    </div>
+                    <div class="flow-note">External <em>implements</em> interfaces defined in Core — Core never
+                        references External</div>
+                </div>
+            </div>
+
+            <div class="callout success">
+                <span class="callout-icon">✅</span>
+                <div class="callout-body"><strong>Golden rule:</strong> External depends on Core (Domain + Application).
+                    Core defines interfaces — External implements them. Core has zero knowledge of databases, emails, or
+                    HTTP.</div>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+       § 4 — Core Layer deep dive
+  ═══════════════════════════════════════ -->
+        <section class="section" id="core">
+            <div class="section-header">
+                <div class="section-num">4</div>
+                <h2>Core layer — Domain & Application</h2>
+            </div>
+            <p class="section-desc">Core splits into two sub-projects with a strict internal dependency: Application may
+                reference Domain, but Domain references nothing.</p>
+
+            <div class="cards">
+                <div class="card" style="--card-accent: var(--red)">
+                    <div class="card-label">Domain · classlib</div>
+                    <h3>🏛 Domain — The Immutable Heart</h3>
+                    <p>Contains your business concepts. This code should work even if you switched from ASP.NET to a
+                        console app.</p>
+                    <div class="card-dep" style="color: var(--red)">Key rule: <span style="color:var(--red)">NO
+                            deps</span> — no EF Core, no JSON, no HTTP. Pure C#.</div>
+                </div>
+                <div class="card" style="--card-accent: var(--accent2)">
+                    <div class="card-label">Application · classlib</div>
+                    <h3>🎼 Application — The Orchestrator</h3>
+                    <p>Coordinates use cases. Knows <em>what</em> to do, not <em>how</em> (external details). Defines
+                        interfaces for external services.</p>
+                    <div class="card-dep">Depends only on: <span>Domain</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══════════════════════════════════
+       § 5 — Domain folder deep dive
+  ═══════════════════════════════════════ -->
+        <section class="section" id="domain">
+            <div class="section-header">
+                <div class="section-num">5</div>
+                <h2>Domain — folder reference</h2>
+            </div>
+            <p class="section-desc">A walkthrough of every folder inside the Domain project and what belongs there.</p>
+
+            <div class="tree" style="margin-bottom: 1.5rem;">
+                <div class="tree-header"><span class="dot dot-r"></span><span class="dot dot-y"></span><span
+                        class="dot dot-g"></span> src/Core/Domain/</div>
+                <div class="tree-body">
+                    <pre>Domain <span class="comment">(classlib)</span>
+┣━━ <span class="dir">Abstractions/</span>     <span class="comment">← base classes for domain concepts</span>
+┣━━ <span class="dir">Constants/</span>        <span class="comment">← fixed business values</span>
+┣━━ <span class="dir">DomainEvents/</span>     <span class="comment">← "something happened" notifications</span>
+┣━━ <span class="dir">Entities/</span>         <span class="comment">← objects with identity</span>
+┣━━ <span class="dir">Enums/</span>            <span class="comment">← named option sets</span>
+┣━━ <span class="dir">Errors/</span>           <span class="comment">← domain-specific error definitions</span>
+┣━━ <span class="dir">Extensions/</span>       <span class="comment">← extension methods for domain types</span>
+┣━━ <span class="dir">Helpers/</span>          <span class="comment">← static utility functions</span>
+┣━━ <span class="dir">interfaces/</span>       <span class="comment">← contracts domain needs (others implement)</span>
+┣━━ <span class="dir">Localization/</span>     <span class="comment">← multi-language resources</span>
+┣━━ <span class="dir">Primitives/</span>       <span class="comment">← base types all domain objects inherit from</span>
+┣━━ <span class="dir">Repositories/</span>     <span class="comment">← repository interfaces</span>
+┣━━ <span class="dir">Requests/</span>         <span class="comment">← DTOs for domain operations</span>
+┣━━ <span class="dir">Settings/</span>         <span class="comment">← domain configuration values</span>
+┣━━ <span class="dir">Shared/</span>           <span class="comment">← common domain utilities</span>
+┣━━ <span class="dir">ValueObjects/</span>     <span class="comment">← immutable objects compared by value</span>
+┗━━ <span class="file">AssemblyReference.cs</span>  <span class="comment">← marker for assembly scanning</span></pre>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="ref-table">
+                    <thead>
+                        <tr>
+                            <th>Folder</th>
+                            <th>What it contains</th>
+                            <th>Example</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Abstractions/</code></td>
+                            <td>Blueprints for base domain objects — Entity, ValueObject, AggregateRoot base classes
+                            </td>
+                            <td class="ex">Entity&lt;TId&gt; base class</td>
+                        </tr>
+                        <tr>
+                            <td><code>Constants/</code></td>
+                            <td>Named magic numbers — business values that never change</td>
+                            <td class="ex">MaxReservationDays = 30</td>
+                        </tr>
+                        <tr>
+                            <td><code>DomainEvents/</code></td>
+                            <td>News bulletins in business language — what happened, not how to react</td>
+                            <td class="ex">ReservationCreatedEvent, PaymentFailedEvent</td>
+                        </tr>
+                        <tr>
+                            <td><code>Entities/</code></td>
+                            <td>Objects with ID cards — tracked over time, compared by identity</td>
+                            <td class="ex">User, ServiceProvider, Reservation</td>
+                        </tr>
+                        <tr>
+                            <td><code>Enums/</code></td>
+                            <td>Pick-from-these-options sets — closed sets of named choices</td>
+                            <td class="ex">ReservationStatus.Pending, UserType.Admin</td>
+                        </tr>
+                        <tr>
+                            <td><code>Errors/</code></td>
+                            <td>Typed error definitions — what went wrong, in domain language</td>
+                            <td class="ex">DomainErrors.User.NotFound</td>
+                        </tr>
+                        <tr>
+                            <td><code>Extensions/</code></td>
+                            <td>New tricks for existing types — extension methods on domain objects</td>
+                            <td class="ex">string.ToNormalizedEmail()</td>
+                        </tr>
+                        <tr>
+                            <td><code>Helpers/</code></td>
+                            <td>Static toolbox — pure functions with no side effects</td>
+                            <td class="ex">DateHelper.IsWeekend(), PriceCalculator</td>
+                        </tr>
+                        <tr>
+                            <td><code>interfaces/</code></td>
+                            <td>Contracts the domain needs but doesn't implement itself</td>
+                            <td class="ex">IDomainEventDispatcher, ICurrentUserService</td>
+                        </tr>
+                        <tr>
+                            <td><code>Localization/</code></td>
+                            <td>Speak the user's language — Arabic/English error message resources</td>
+                            <td class="ex">ErrorMessages.ar.resx, ErrorMessages.en.resx</td>
+                        </tr>
+                        <tr>
+                            <td><code>Primitives/</code></td>
+                            <td>DNA of all domain objects — abstract base types everything inherits</td>
+                            <td class="ex">Entity, ValueObject, DomainEvent base classes</td>
+                        </tr>
+                        <tr>
+                            <td><code>Repositories/</code></td>
+                            <td>Repository interfaces — defined here, implemented in Persistence</td>
+                            <td class="ex">IUserRepository, IReservationRepository</td>
+                        </tr>
+                        <tr>
+                            <td><code>Requests/</code></td>
+                            <td>Input packages — data coming into domain operations</td>
+                            <td class="ex">CreateReservationRequest</td>
+                        </tr>
+                        <tr>
+                            <td><code>Settings/</code></td>
+                            <td>Tunable business rules bound from configuration</td>
+                            <td class="ex">ReservationSettings.MaxAdvanceBookingDays</td>
+                        </tr>
+                        <tr>
+                            <td><code>Shared/</code></td>
+                            <td>Common domain utilities used across the whole domain</td>
+                            <td class="ex">Guard.AgainstNull(), Ensure</td>
+                        </tr>
+                        <tr>
+                            <td><code>ValueObjects/</code></td>
+                            <td>Compared by content, not ID — immutable, no identity of their own</td>
+                            <td class="ex">Money, EmailAddress, PhoneNumber</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="callout">
+                <span class="callout-icon">ℹ️</span>
+                <div class="callout-body"><strong>AssemblyReference.cs</strong> — An empty marker class used by other
+                    projects to scan or reference this assembly via reflection. Enables MediatR and EF Core to find
+                    types by scanning the assembly.</div>
+            </div>
+        </section>
+
+        <!-- ══════════════════════════════════
+       § 6 — Application folder deep dive
+  ═══════════════════════════════════════ -->
+        <section class="section" id="application">
+            <div class="section-header">
+                <div class="section-num">6</div>
+                <h2>Application — folder reference</h2>
+            </div>
+            <p class="section-desc">Application orchestrates use cases using MediatR and FluentValidation. It talks
+                <em>to</em> Domain and <em>about</em> external services — but never <em>as</em> them.</p>
+
+            <div class="tree" style="margin-bottom:1.5rem;">
+                <div class="tree-header"><span class="dot dot-r"></span><span class="dot dot-y"></span><span
+                        class="dot dot-g"></span> src/Core/Application/</div>
+                <div class="tree-body">
+                    <pre>Application <span class="comment">(classlib)</span>
+┣━━ <span class="dir">Abstractions/</span>         <span class="comment">← interfaces for external services</span>
+┣━━ <span class="dir">Behaviors/</span>            <span class="comment">← pipeline middleware (runs around every request)</span>
+┣━━ <span class="dir">UseCases/</span>             <span class="comment">← all business operations, one folder per feature</span>
+┃      ┗━━ <span class="dir">[Feature]/</span>        <span class="comment">e.g. Reservation/, User/, Payment/</span>
+┃              ┣━━ <span class="dir">Commands/</span> <span class="comment">← write ops: Create, Update, Delete</span>
+┃              ┣━━ <span class="dir">Queries/</span>  <span class="comment">← read ops: Get, List, Search</span>
+┃              ┗━━ <span class="dir">Responses/</span><span class="comment">← output DTOs returned to caller</span>
+┣━━ <span class="dir">Visitors/</span>             <span class="comment">← double-dispatch pattern (advanced)</span>
+┣━━ <span class="file">AssemblyReference.cs</span>  <span class="comment">← marker for assembly scanning</span>
+┗━━ <span class="file">DependencyInjection.cs</span><span class="comment">← registers all services in the DI container</span></pre>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table class="ref-table">
+                    <thead>
+                        <tr>
+                            <th>Folder</th>
+                            <th>What it contains</th>
+                            <th>Example</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>Abstractions/</code></td>
+                            <td>Shopping list for the external world — interfaces Application <em>needs</em> but doesn't
+                                implement</td>
+                            <td class="ex">IEmailService, IPaymentGateway, IFileStorage</td>
+                        </tr>
+                        <tr>
+                            <td><code>Behaviors/</code></td>
+                            <td>Auto-run wrappers — MediatR pipeline behaviours that execute around every request</td>
+                            <td class="ex">Validation → Logging → Transaction → Handler</td>
+                        </tr>
+                        <tr>
+                            <td><code>UseCases/[Feature]/</code></td>
+                            <td>What the app actually <em>does</em> — one folder per business domain area</td>
+                            <td class="ex">Reservation/, User/, Payment/</td>
+                        </tr>
+                        <tr>
+                            <td><code>  Commands/</code></td>
+                            <td>Write operations that change state — IRequest&lt;Result&gt; + IRequestHandler</td>
+                            <td class="ex">CreateReservationCommand, CancelReservationCommand</td>
+                        </tr>
+                        <tr>
+                            <td><code>  Queries/</code></td>
+                            <td>Read operations that never mutate — safe to cache, fast path</td>
+                            <td class="ex">GetReservationByIdQuery, ListUserReservationsQuery</td>
+                        </tr>
+                        <tr>
+                            <td><code>  Responses/</code></td>
+                            <td>Output DTOs — shaped data returned from queries and commands</td>
+                            <td class="ex">ReservationResponse, UserSummaryResponse</td>
+                        </tr>
+                        <tr>
+                            <td><code>Visitors/</code></td>
+                            <td>Advanced double-dispatch pattern for operating on object hierarchies (rarely needed)
+                            </td>
+                            <td class="ex">—</td>
+                        </tr>
+                        <tr>
+                            <td><code>DependencyInjection.cs</code></td>
+                            <td>"Wire me up!" — the extension method called from Program.cs to register all Application
+                                services</td>
+                            <td class="ex">services.AddApplication()</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="callout warn">
+                <span class="callout-icon">⚡</span>
+                <div class="callout-body"><strong>CQRS in practice:</strong> Every feature folder has Commands (writes)
+                    and Queries (reads) kept completely separate. Commands change state and return minimal data. Queries
+                    are read-only and can be optimised independently — different databases, caching, projections.</div>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+       § 7 — External layer
+  ═══════════════════════════════════════ -->
+        <section class="section" id="external">
+            <div class="section-header">
+                <div class="section-num">7</div>
+                <h2>External layer — Infrastructure, Persistence, Presentation</h2>
+            </div>
+            <p class="section-desc">External is where all third-party dependencies live. It implements the interfaces
+                defined in Core. Three sub-projects with distinct responsibilities.</p>
+
+            <div class="tree" style="margin-bottom:1.5rem;">
+                <div class="tree-header"><span class="dot dot-r"></span><span class="dot dot-y"></span><span
+                        class="dot dot-g"></span> src/External/</div>
+                <div class="tree-body">
+                    <pre>External/
+┣━━ <span class="dir">Infrastructure</span> <span class="comment">(classlib)</span>  <span class="comment">← external services</span>
+┃       ┣━━ <span class="dir">BackgroundJobs/</span>       <span class="comment">← Hangfire/Quartz scheduled tasks</span>
+┃       ┣━━ <span class="dir">Helper/</span>
+┃       ┃     ┣━━ <span class="dir">Email/</span>            <span class="comment">← SendGrid/SMTP implementation</span>
+┃       ┃     ┣━━ <span class="dir">Exporter/</span>         <span class="comment">← Excel/PDF generation</span>
+┃       ┃     ┣━━ <span class="dir">FileHelpers/</span>      <span class="comment">← file upload & download</span>
+┃       ┃     ┣━━ <span class="dir">Image/</span>            <span class="comment">← image processing & resizing</span>
+┃       ┃     ┣━━ <span class="dir">Importer/</span>         <span class="comment">← CSV/Excel data import</span>
+┃       ┃     ┣━━ <span class="dir">Notification/</span>     <span class="comment">← push notifications, SMS</span>
+┃       ┃     ┗━━ <span class="dir">PaymentGateway/</span>   <span class="comment">← Stripe, PayPal integration</span>
+┃       ┣━━ <span class="dir">Localization/</span>         <span class="comment">← resource files (ar, en)</span>
+┃       ┣━━ <span class="dir">Resources/</span>            <span class="comment">← embedded templates</span>
+┃       ┣━━ <span class="dir">Services/</span>             <span class="comment">← external API clients</span>
+┃       ┗━━ <span class="dir">SignalR/</span>              <span class="comment">← real-time notifications</span>
+┃
+┣━━ <span class="dir">Persistence</span> <span class="comment">(classlib)</span>    <span class="comment">← database access</span>
+┃       ┣━━ <span class="dir">Interceptors/</span>         <span class="comment">← EF Core auditing, soft delete</span>
+┃       ┣━━ <span class="dir">Migrations/</span>           <span class="comment">← database schema versions</span>
+┃       ┣━━ <span class="dir">Outbox/</span>               <span class="comment">← reliable event publishing</span>
+┃       ┗━━ <span class="dir">Repositories/</span>         <span class="comment">← concrete repo implementations</span>
+┃
+┗━━ <span class="dir">Presentation</span> <span class="comment">(classlib)</span>   <span class="comment">← API concerns</span>
+        ┣━━ <span class="dir">Abstractions/</span>         <span class="comment">← base controller types</span>
+        ┣━━ <span class="dir">Attribute/</span>            <span class="comment">← custom [Authorize], [Validate] attrs</span>
+        ┣━━ <span class="dir">Controllers/</span>          <span class="comment">← API endpoints</span>
+        ┗━━ <span class="dir">Services/</span>             <span class="comment">← HTTP-specific services</span></pre>
+                </div>
+            </div>
+
+            <div class="cards">
+                <div class="card" style="--card-accent: var(--accent5)">
+                    <div class="card-label">Infrastructure · classlib</div>
+                    <h3>⚙️ External services</h3>
+                    <p>Email, SMS, payment gateways, file storage, background jobs, image processing, SignalR push
+                        notifications.</p>
+                    <div class="card-dep">Implements: <span>IEmailService, IPaymentGateway, etc.</span></div>
+                </div>
+                <div class="card" style="--card-accent: var(--accent2)">
+                    <div class="card-label">Persistence · classlib</div>
+                    <h3>🗄 Database access</h3>
+                    <p>EF Core DbContext, repository implementations, migrations, auditing interceptors, and outbox
+                        pattern for reliable events.</p>
+                    <div class="card-dep">Implements: <span>IUserRepository, etc.</span></div>
+                </div>
+                <div class="card" style="--card-accent: var(--accent)">
+                    <div class="card-label">Presentation · classlib</div>
+                    <h3>🖥 API concerns</h3>
+                    <p>Controllers, custom attributes, base API types, and HTTP-specific services like
+                        CurrentUserService.</p>
+                    <div class="card-dep">Depends on: <span>Application</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══════════════════════════════════
+       § 8 — API project
+  ═══════════════════════════════════════ -->
+        <section class="section" id="api">
+            <div class="section-header">
+                <div class="section-num">8</div>
+                <h2>API project — the entry point</h2>
+            </div>
+            <p class="section-desc">The API project is the composition root — it wires up all layers, configures the
+                middleware pipeline, and starts the server.</p>
+
+            <div class="tree" style="margin-bottom:1.5rem;">
+                <div class="tree-header"><span class="dot dot-r"></span><span class="dot dot-y"></span><span
+                        class="dot dot-g"></span> src/API/</div>
+                <div class="tree-body">
+                    <pre>API <span class="comment">(webapi)</span>
+┣━━ <span class="dir">.config/</span>       <span class="comment">← dotnet-tools configuration</span>
+┣━━ <span class="dir">wwwroot/</span>       <span class="comment">← static files (images, uploads)</span>
+┣━━ <span class="dir">Models/</span>        <span class="comment">← thin request/response DTOs (API-only)</span>
+┣━━ <span class="dir">Properties/</span>    <span class="comment">← launchSettings.json (dev URLs, ports)</span>
+┣━━ <span class="dir">bin/</span>           <span class="comment">← compiled output (auto-generated, gitignore)</span>
+┣━━ <span class="dir">obj/</span>           <span class="comment">← build artifacts (auto-generated, gitignore)</span>
+┣━━ <span class="file">Program.cs</span>     <span class="comment">← the composer — wires everything together</span>
+┗━━ <span class="file">appsettings.json</span> <span class="comment">← runtime configuration</span></pre>
+                </div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="dot dot-r"></span><span class="dot dot-y"></span><span
+                        class="dot dot-g"></span> Program.cs — The Composer</div>
+                <pre><span class="cm">// Think of it as: the conductor of an orchestra.</span>
+<span class="cm">// Brings all layers together and configures the pipeline.</span>
+
+<span class="kw">var</span> builder = WebApplication.<span class="fn">CreateBuilder</span>(args);
+
+<span class="cm">// 1. ADD SERVICES — DI container setup</span>
+builder.Services
+    .<span class="fn">AddApplication</span>()       <span class="cm">// from Application layer</span>
+    .<span class="fn">AddInfrastructure</span>()    <span class="cm">// from Infrastructure layer</span>
+    .<span class="fn">AddPersistence</span>()       <span class="cm">// from Persistence layer</span>
+    .<span class="fn">AddPresentation</span>();     <span class="cm">// from Presentation layer</span>
+
+builder.Services.<span class="fn">AddControllers</span>();
+builder.Services.<span class="fn">AddAuthentication</span>();
+builder.Services.<span class="fn">AddAuthorization</span>();
+
+<span class="cm">// 2. BUILD APP</span>
+<span class="kw">var</span> app = builder.<span class="fn">Build</span>();
+
+<span class="cm">// 3. CONFIGURE MIDDLEWARE PIPELINE (order matters!)</span>
+<span class="kw">if</span> (app.Environment.<span class="fn">IsDevelopment</span>())
+{
+    app.<span class="fn">UseSwagger</span>();
+    app.<span class="fn">UseSwaggerUI</span>();
+}
+
+app.<span class="fn">UseHttpsRedirection</span>();
+app.<span class="fn">UseCors</span>();
+app.<span class="fn">UseAuthentication</span>();   <span class="cm">// Who are you?</span>
+app.<span class="fn">UseAuthorization</span>();    <span class="cm">// What can you do?</span>
+app.<span class="fn">MapControllers</span>();      <span class="cm">// Wire up API routes</span>
+
+<span class="cm">// 4. RUN</span>
+app.<span class="fn">Run</span>();</pre>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="dot dot-r"></span><span class="dot dot-y"></span><span
+                        class="dot dot-g"></span> appsettings.json — Configuration</div>
+                <pre>{
+  <span class="str">"ConnectionStrings"</span>: {
+    <span class="str">"DefaultConnection"</span>: <span class="str">"Server=...;Database=MyApp;..."</span>
+  },
+  <span class="str">"EmailSettings"</span>: {
+    <span class="str">"SendGridKey"</span>: <span class="str">"secret-key-here"</span>,
+    <span class="str">"FromEmail"</span>: <span class="str">"noreply@myapp.com"</span>
+  },
+  <span class="str">"JwtSettings"</span>: {
+    <span class="str">"Secret"</span>: <span class="str">"super-secret-key"</span>,
+    <span class="str">"ExpiryMinutes"</span>: <span class="pn">60</span>
+  },
+  <span class="str">"Logging"</span>: {
+    <span class="str">"LogLevel"</span>: {
+      <span class="str">"Default"</span>: <span class="str">"Information"</span>
+    }
+  }
+}</pre>
+            </div>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- ══════════════════════════════════
+       § 9 — Layer summary
+  ═══════════════════════════════════════ -->
+        <section class="section" id="summary">
+            <div class="section-header">
+                <div class="section-num">9</div>
+                <h2>Layer summary — quick reference</h2>
+            </div>
+            <p class="section-desc">Everything at a glance — project type, what it references, and its most important
+                files.</p>
+
+            <div class="table-wrap">
+                <table class="ref-table">
+                    <thead>
+                        <tr>
+                            <th>Layer</th>
+                            <th>Project type</th>
+                            <th>References</th>
+                            <th>Key files</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="layer-badge badge-blue">API</span></td>
+                            <td>Web — startup</td>
+                            <td>All layers</td>
+                            <td><code>Program.cs</code>, <code>appsettings.json</code></td>
+                        </tr>
+                        <tr>
+                            <td><span class="layer-badge badge-pink">Presentation</span></td>
+                            <td>ClassLib</td>
+                            <td>Application</td>
+                            <td>Controllers, Attributes, base types</td>
+                        </tr>
+                        <tr>
+                            <td><span class="layer-badge badge-green">Application</span></td>
+                            <td>ClassLib</td>
+                            <td>Domain</td>
+                            <td>UseCases, Behaviors, Abstractions</td>
+                        </tr>
+                        <tr>
+                            <td><span class="layer-badge badge-purple">Infrastructure</span></td>
+                            <td>ClassLib</td>
+                            <td>Application</td>
+                            <td>Email, Payment, Background jobs</td>
+                        </tr>
+                        <tr>
+                            <td><span class="layer-badge badge-amber">Persistence</span></td>
+                            <td>ClassLib</td>
+                            <td>Application</td>
+                            <td>DbContext, Repositories, Migrations</td>
+                        </tr>
+                        <tr>
+                            <td><span class="layer-badge badge-red">Domain</span></td>
+                            <td>ClassLib</td>
+                            <td><em style="color:var(--muted)">None</em></td>
+                            <td>Entities, ValueObjects, DomainEvents</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="callout success">
+                <span class="callout-icon">🎯</span>
+                <div class="callout-body">
+                    <strong>Remember the two key invariants:</strong><br>
+                    1. <strong>Domain</strong> has zero dependencies — it is the foundation everything else is built
+                    on.<br>
+                    2. <strong>Dependency direction</strong> always points inward — outer layers depend on inner, never
+                    the reverse.
+                </div>
+            </div>
+        </section>
+
+    </div>
+</body>
+
+</html>

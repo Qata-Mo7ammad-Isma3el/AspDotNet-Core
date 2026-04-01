@@ -1,0 +1,280 @@
+to understand Clean Architecture projects with CQRS (Command Query Responsibility Segregation) file structure lets look at the top level:
+level 1: 
+project
+┃
+┣━━ src ━> Contains all production code that runs in your application. This is what gets deployed.
+┗━━ test ━> Contains all testing code that validates your source code. This runs during development/CI but NOT in production.
+
+level 2: 
+project
+┃
+┣━━ src 
+┃    ┃  
+┃    ┣━━ Core/
+┃    ┣━━ External/
+┃    ┣━━ API (webapi)
+┃    ┗━━ SharedKernel (classlib)
+┗━━ test 
+
+lets break them down:
+1) Core/
+Heart of your business ━ Contains Domain entities, business rules, and Application use cases. 
+dependencies: This has zero dependencies on external frameworks.
+
+2) External/
+The outside world ━ Infrastructure concerns like Database, Email, Payment gateways, File storage.
+dependencies: Depends on and implements interfaces defined in Core.
+
+3) API (webapi)
+The front door ━ ASP.NET Core Web API project. Controllers, middleware, and app configuration.
+dependencies: Depends on Core and External.
+
+4) SharedKernel (classlib)
+Common utilities ━ Reusable helpers, extensions, and cross━cutting concerns shared across all layers (logging, validation, etc.).
+
+The Dependency Flow (Critical!)
+
+    API (Entry Point)
+           ┃
+           ▼
+    ┏━━━━━━┻━━━━━━┓
+    ┃             ┃
+    ▼             ▼
+  Core <━━━━━━ External
+    ▲             ▲
+    ┗━━━━━━┳━━━━━━┛
+           ┃
+      SharedKernel 
+      (Used by all)
+
+
+level 3.1:
+project
+┃
+┣━━ src 
+┃    ┃  
+┃    ┣━━ Core/
+┃    ┃    ┣━━ Domain (classlib)
+┃    ┃    ┗━━ Application (classlib)
+┃    ┣━━ External 
+┃    ┣━━ API 
+┃    ┗━━ SharedKernel 
+┗━━ test 
+
+lets deep dive into the Core file structure:
+1) Domain (classlib) The Immutable Heart
+Contains your business concepts. This code should work even if you switched from ASP.NET to console app.
+Key Rule: Domain has NO dependencies ━ no EF Core, no JSON serialization, no HTTP. Just pure C#.
+
+2) Application (classlib) The Orchestrator
+Coordinates use cases. Knows WHAT to do, not HOW (external details).
+Key Rule: Application depends ONLY on Domain. It defines interfaces for external stuff (like IEmailService),
+          but someone else (Infrastructure) implements them.
+
+lets deep dive Domain and Application:
+project
+┃
+┣━━ src 
+┃    ┃  
+┃    ┣━━ Core/
+┃    ┃    ┣━━ Domain (classlib)
+┃    ┃    ┃     ┣━━ Dependencies  ━> NuGet packages (none or minimal!)
+┃    ┃    ┃     ┣━━ Abstractions/ ━> Base classes/interfaces for domain concepts
+┃    ┃    ┃     ┣━━ Constants/    ━> Fixed business values (magic numbers as named constants)
+┃    ┃    ┃     ┣━━ DomainEvents/ ━> "Something happened" notifications
+┃    ┃    ┃     ┣━━ Entities/     ━> Objects with identity (User, Order, etc.)
+┃    ┃    ┃     ┣━━ Enums/        ━> Named constants (Status, Type, Role)
+┃    ┃    ┃     ┣━━ Errors/       ━> Domain━specific error definitions
+┃    ┃    ┃     ┣━━ Extensions/   ━> Extension methods for domain types
+┃    ┃    ┃     ┣━━ HelperRepositories/ ━> Complex topic (Repository utilities)
+┃    ┃    ┃     ┣━━ Helpers/      ━> Static utility functions for domain logic
+┃    ┃    ┃     ┣━━ interfaces/   ━> Contracts Domain needs (but others implement)
+┃    ┃    ┃     ┣━━ Localization/ ━> Multi━language resources for errors/messages
+┃    ┃    ┃     ┣━━ Model/        ━> Complex topic (Domain service models)
+┃    ┃    ┃     ┣━━ Primitives/   ━> Base types all domain objects inherit from
+┃    ┃    ┃     ┣━━ Repositories/ ━> Complex topic (Repository interfaces)
+┃    ┃    ┃     ┣━━ Requests/     ━> DTOs for domain operations
+┃    ┃    ┃     ┣━━ Settings/     ━> Domain configuration values
+┃    ┃    ┃     ┣━━ Shared/       ━> Common domain utilities
+┃    ┃    ┃     ┣━━ ValueObjects/ ━> Immutable objects compared by value (Money, Address)
+┃    ┃    ┃     ┗━━ AssemblyReference.cs ━> Marker for assembly scanning
+┃    ┃    ┗━━ Application (classlib)
+┃    ┃             ┣━━ Dependencies ━> NuGet packages (MediatR, FluentValidation, etc.)
+┃    ┃             ┣━━ Abstractions ━> Interfaces for external services (defined here, implemented in External)
+┃    ┃             ┣━━ Behaviors    ━> Pipeline middleware (runs before/after every request)
+┃    ┃             ┣━━ UseCases     ━> All business operations (CQRS pattern)
+┃    ┃             ┃      ┗━━ [Feature]/
+┃    ┃             ┃              ┣━━ Commands/  ━> Write operations (Create, Update, Delete)
+┃    ┃             ┃              ┣━━ Queries/   ━> Read operations (Get, List, Search)
+┃    ┃             ┃              ┗━━ Responses/ ━> Output DTOs
+┃    ┃             ┣━━ Visitors     ━> Complex topic (double dispatch pattern)
+┃    ┃             ┣━━ AssemblyReference.cs ━> Marker for assembly scanning
+┃    ┃             ┗━━ DependencyInjection.cs ━> "Wire me up!" ━ Registers services in DI container
+┃    ┣━━ External 
+┃    ┣━━ API 
+┃    ┗━━ SharedKernel 
+┗━━ test 
+
+domain Explanations (Simple Words): 
+┏━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Folder          ┃ Simple Explanation                                                                         ┃ Example                                             ┃
+┃ ━━━━━━━━━━━━━━━ ┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ┃
+┃ Abstractions/   ┃ "Blueprints for base domain stuff" ━ Entity, ValueObject, AggregateRoot base classes       ┃ Entity<TId> base class all entities inherit from    ┃
+┃ Constants/      ┃ "Named magic numbers" ━ Business numbers that never change                                 ┃ MaxReservationDays = 30                             ┃
+┃ DomainEvents/   ┃ "News bulletins" ━ What happened in business language                                      ┃ ReservationCreatedEvent, PaymentFailedEvent         ┃
+┃ Entities/       ┃ "Things with ID cards" ━ Objects tracked over time                                         ┃ User, ServiceProvider, Reservation                  ┃
+┃ Enums/          ┃ "Pick from these options" ━ Closed set of choices                                          ┃ ReservationStatus.Pending, UserType.Admin           ┃
+┃ Errors/         ┃ "What went wrong" ━ Typed error definitions                                                ┃ DomainErrors.User.NotFound                          ┃
+┃ Extensions/     ┃ "Add new tricks to existing types"                                                         ┃ string.ToNormalizedEmail()                          ┃
+┃ Helpers/        ┃ "Static toolbox" ━ Pure functions for calculations                                         ┃ DateHelper.IsWeekend(), PriceCalculator             ┃
+┃ interfaces/     ┃ "Contracts we need" ━ What Domain wants, others provide                                    ┃ IDomainEventDispatcher, ICurrentUserService         ┃
+┃ Localization/   ┃ "Speak user's language" ━ Arabic/English error messages                                    ┃ ErrorMessages.ar.resx, ErrorMessages.en.resx        ┃
+┃ Primitives/     ┃ "DNA of all domain objects" ━ Abstract base types                                          ┃ Entity, ValueObject, DomainEvent base classes       ┃
+┃ Requests/       ┃ "Input packages" ━ Data coming into domain operations                                      ┃ CreateReservationRequest                            ┃
+┃ Settings/       ┃ "Tunable business rules"                                                                   ┃ ReservationSettings.MaxAdvanceBookingDays           ┃
+┃ Shared/         ┃ "Common domain stuff" ━ Utilities all domain uses                                          ┃ Guard.AgainstNull(), Ensure                         ┃
+┃ ValueObjects/   ┃ "Compared by content, not ID" ━ Immutable values                                           ┃ Money, EmailAddress, PhoneNumber                    ┃
+┗━━━━━━━━━━━━━━━━━┻━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┻━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+note that:
+AssemblyReference.cs Empty marker class ━ Used by other projects to scan/reference this assembly via reflection. 
+Enables MediatR/EF to find types.
+
+Application Explanations (Simple Words): 
+┏━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Folder          ┃ Simple Explanation                                                ┃ Example                                            ┃
+┃ ━━━━━━━━━━━━━━━ ┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ┃
+┃ Abstractions/ ┃ "Shopping list for external world" ━ Interfaces Application needs   ┃ IEmailService, IPaymentGateway, IFileStorage ┃
+┃ Behaviors/    ┃ "Auto━run wrappers" ━ Things that happen around every request       ┃ Validation → Logging → Transaction → Handler       ┃
+┃ UseCases/     ┃ "What the app actually does" ━ One folder per feature               ┃ Reservation/, User/, Payment/                ┃
+┃ Visitors/     ┃ Complex topic (rarely used pattern for operations on hierarchies)   ┃                                                    ┃
+┗━━━━━━━━━━━━━━━━━┻━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┻━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+level 3.2: 
+
+project
+┃
+┣━━ src 
+┃    ┃  
+┃    ┣━━ Core/
+┃    ┃    ┣━━ Domain (classlib)
+┃    ┃    ┗━━ Application (classlib)
+┃    ┣━━ External 
+┃    ┃     ┣━━ Infrastructure (classlib) ━> External services (Email, SMS, Payment, File Storage)
+┃    ┃     ┃         ┣━━ BackgroundJobs/     ━> Hangfire/Quartz scheduled tasks
+┃    ┃     ┃         ┣━━ Helper/
+┃    ┃     ┃         ┃   ┣━━ Email/          ━> SendGrid/SMTP implementation
+┃    ┃     ┃         ┃   ┣━━ Exporter/       ━> Excel/PDF generation
+┃    ┃     ┃         ┃   ┣━━ FileHelpers/    ━> File upload/download
+┃    ┃     ┃         ┃   ┣━━ Image/          ━> Image processing, resizing
+┃    ┃     ┃         ┃   ┣━━ Importer/       ━> CSV/Excel data import
+┃    ┃     ┃         ┃   ┣━━ Notification/   ━> Push notifications, SMS
+┃    ┃     ┃         ┃   └── PaymentGateway/ ━> Stripe, PayPal integration
+┃    ┃     ┃         ┣━━ Localization/       ━> Resource files (ar, en)
+┃    ┃     ┃         ┣━━ Resources/          ━> Embedded files, templates
+┃    ┃     ┃         ┣━━ Services/           ━> External API clients
+┃    ┃     ┃         ┗━━ SignalR/            ━> Real━time notifications
+┃    ┃     ┣━━ Persistence (classlib) ━> Database access (EF Core, Repositories)
+┃    ┃     ┃         ┣━━ Interceptors/       ━> EF Core auto━magic (auditing, soft delete)
+┃    ┃     ┃         ┣━━ Migrations/         ━> Database schema versions
+┃    ┃     ┃         ┣━━ Outbox/             ━> Complex topic (reliable event publishing)
+┃    ┃     ┃         ┗━━ Repositories/       ━> Actual implementation of domain repositories
+┃    ┃     ┗━━ Presentation (classlib) ━> API concerns (Controllers, Filters, Auth)
+┃    ┃               ┣━━ Abstractions/       ━> Base controller types, API wrappers
+┃    ┃               ┣━━ Attribute/          ━> Custom [Authorize], [Validate] attributes
+┃    ┃               ┣━━ Controllers/        ━> API endpoints (minimal APIs or controllers)
+┃    ┃               ┗━━ Services/           ━> HTTP━specific services (CurrentUserService)
+┃    ┣━━ API 
+┃    ┗━━ SharedKernel 
+┗━━ test 
+
+The Golden Rule: External depends on Core (Domain + Application). Core defines interfaces, External implements them.
+
+level 3.3: 
+project
+┃
+┣━━ src 
+┃    ┃  
+┃    ┣━━ Core/
+┃    ┃    ┣━━ Domain (classlib)
+┃    ┃    ┗━━ Application (classlib)
+┃    ┣━━ External 
+┃    ┣━━ API 
+┃    ┃   ┣━━ .config/      ━> dotnet━tools configuration
+┃    ┃   ┣━━ API/          ━> Main project folder (sometimes nested)
+┃    ┃   ┃   └── wwwroot/  ━> Static files (images, uploads)
+┃    ┃   ┣━━ bin/          ━> Compiled output (auto━generated)
+┃    ┃   ┣━━ obj/          ━> Build artifacts (auto━generated)
+┃    ┃   ┣━━ Models/       ━> Request/response DTOs (often thin)
+┃    ┃   ┣━━ Properties/   ━> launchSettings.json (dev URLs, ports)
+┃    ┃   ┣━━ Program.cs 
+┃    ┃   ┗━━ wwwroot/      ━> Static file serving root
+┃    ┗━━ SharedKernel 
+┗━━ test 
+
+Program.cs ━ The Composer
+Think of it as: The conductor of an orchestra. Brings all layers together.
+// Typical structure
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. ADD SERVICES (DI container setup)
+builder.Services
+    .AddApplication()      // From Application layer
+    .AddInfrastructure()   // From Infrastructure layer  
+    .AddPersistence()      // From Persistence layer
+    .AddPresentation();    // From Presentation layer
+
+builder.Services.AddControllers();
+builder.Services.AddAuthentication();
+builder.Services.AddAuthorization();
+
+// 2. BUILD APP
+var app = builder.Build();
+
+// 3. CONFIGURE MIDDLEWARE PIPELINE (order matters!)
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+app.UseCors();
+app.UseAuthentication();   // Who are you?
+app.UseAuthorization();  // What can you do?
+app.MapControllers();    // Wire up API routes
+
+// 4. RUN
+app.Run();
+
+appsettings.json ━ Configuration
+
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=...;Database=Mwafaq;..."
+  },
+  "EmailSettings": {
+    "SendGridKey": "secret━key━here",
+    "FromEmail": "noreply@mwafaq.com"
+  },
+  "JwtSettings": {
+    "Secret": "super━secret━key",
+    "ExpiryMinutes": 60
+  },
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information"
+    }
+  }
+}
+
+Quick Summary Table
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Layer              ┃ Project Type  ┃ References  ┃ Key Files                        ┃
+┃ ━━━━━━━━━━━━━━━━━━ ┃ ━━━━━━━━━━━━━ ┃ ━━━━━━━━━━━ ┃ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ┃
+┃ API                ┃ Web (Startup) ┃ All layers  ┃ `Program.cs`, `appsettings.json` ┃
+┃ Presentation       ┃ ClassLib      ┃ Application ┃ Controllers, Attributes          ┃
+┃ Application        ┃ ClassLib      ┃ Domain      ┃ UseCases, Behaviors              ┃
+┃ Infrastructure     ┃ ClassLib      ┃ Application ┃ Email, Payment, Jobs             ┃
+┃ Persistence        ┃ ClassLib      ┃ Application ┃ DbContext, Repositories          ┃
+┃ Domain             ┃ ClassLib      ┃ None        ┃ Entities, ValueObjects           ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

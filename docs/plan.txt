@@ -1,0 +1,455 @@
+TODO APP (CLEAN ARCHITECTURE + CQRS) – FULL IMPLEMENTATION PLAN (NO CODE)
+
+==================================================
+PHASE 0 — GOAL (VERY IMPORTANT)
+===============================
+
+You are NOT building a todo app.
+You are training your brain to:
+
+* Understand layering
+* Respect dependencies
+* Think in CQRS
+* Build APIs from scratch without AI
+
+Final Output:
+
+* Working API
+* Swagger UI
+* Auth (Register/Login)
+* Protected endpoints
+* Clean Architecture respected
+
+==================================================
+DEPENDENCY RULE (KEEP THIS VISIBLE)
+====================================
+
+Domain ← Application ← Infrastructure
+                      ← Persistence
+                      ← Presentation
+                      ← API (wires all)
+
+SharedKernel → used by any layer (no deps)
+
+Rule: arrows point INWARD only.
+If you find yourself referencing EF or ASP.NET
+inside Domain or Application — STOP and fix it.
+
+==================================================
+PHASE 1 — CREATE SOLUTION STRUCTURE
+===================================
+
+1. Create solution:
+   dotnet new sln -n TodoApp
+
+2. Create folders:
+   /src
+   /tests
+
+3. Inside /src create projects:
+
+   Core:
+
+   * TodoApp.Domain (classlib)
+   * TodoApp.Application (classlib)
+
+   External:
+
+   * TodoApp.Infrastructure (classlib)
+   * TodoApp.Persistence (classlib)
+   * TodoApp.Presentation (classlib)
+
+   API:
+
+   * TodoApp.API (webapi)
+
+   Shared:
+
+   * TodoApp.SharedKernel (classlib)
+
+4. Add all projects to solution
+
+5. Setup REFERENCES (CRITICAL):
+
+   * Application → Domain
+   * Infrastructure → Application
+   * Persistence → Application
+   * Presentation → Application
+   * API → ALL (Application + Infrastructure + Persistence + Presentation)
+   * SharedKernel → referenced by any project that needs it
+
+==================================================
+PHASE 2 — SHARED KERNEL
+========================
+
+Goal: Common building blocks with zero dependencies
+
+1. Create in SharedKernel:
+
+   * BaseEntity (Id property)
+   * Result<T> / Result (success/failure wrapper)
+   * Error (code + message struct)
+   * IDomainEvent (marker interface)
+
+WHY: Using Result<T> instead of throwing exceptions
+gives you explicit, composable error handling across
+all layers without leaking exceptions upward.
+
+IMPORTANT:
+* NO EF Core
+* NO ASP.NET
+* ONLY pure C#
+
+==================================================
+PHASE 3 — DOMAIN LAYER (THE HEART)
+==================================
+
+Goal: Pure business logic only
+
+1. Create folders:
+
+   * Entities/
+   * ValueObjects/
+   * Enums/
+   * Errors/
+   * Abstractions/
+   * Repositories/
+
+2. Create Entities (extend BaseEntity from SharedKernel):
+
+   * User
+   * TodoItem
+
+3. Define User:
+
+   * Id
+   * Email (ValueObject)
+   * PasswordHash
+   * Role
+
+4. Define TodoItem:
+
+   * Id
+   * Title
+   * Description
+   * IsCompleted
+   * UserId
+
+5. Create ValueObjects:
+
+   * Email (validate format here, not in Application)
+   * Password (optional advanced)
+
+6. Create Enums:
+
+   * UserRole (Admin, User)
+
+7. Create Repository Interfaces:
+
+   * IUserRepository
+   * ITodoRepository
+
+8. Add Domain Rules:
+
+   * Todo must have title
+   * User email must be valid
+   * Return Result<T> from factory methods — never throw for expected failures
+
+IMPORTANT:
+* NO EF Core
+* NO ASP.NET
+* ONLY pure C#
+
+==================================================
+PHASE 4 — APPLICATION LAYER (CQRS)
+==================================
+
+Goal: Use cases (commands + queries)
+
+1. Install:
+
+   * MediatR
+   * FluentValidation
+
+2. Create folders:
+
+   * Abstractions/
+   * Behaviors/
+   * UseCases/
+
+     * Auth/
+     * Todo/
+
+---
+
+## AUTH FEATURE
+
+Commands:
+
+* RegisterUserCommand
+* LoginUserCommand
+
+Handlers:
+
+* RegisterUserHandler
+* LoginUserHandler
+
+Responsibilities:
+
+* Validate input
+* Hash password
+* Create user
+* Generate JWT (through interface)
+
+Create Interfaces:
+
+* IJwtService
+* IPasswordHasher
+
+---
+
+## TODO FEATURE
+
+Commands:
+
+* CreateTodoCommand
+* UpdateTodoCommand
+* DeleteTodoCommand
+
+Queries:
+
+* GetMyTodosQuery
+
+Handlers:
+
+* Each command/query has its own handler
+
+Responsibilities:
+
+* Use repositories
+* Apply business rules
+* Return Result<T> — let API layer decide HTTP status
+
+---
+
+## RESPONSES
+
+* AuthResponse (token)
+* TodoResponse
+
+---
+
+## VALIDATION
+
+Use FluentValidation:
+
+* Register validation
+* Todo validation
+
+---
+
+## PIPELINE BEHAVIORS (MediatR)
+
+Create and register these in order:
+
+1. LoggingBehavior
+   → Logs command/query name + execution time
+
+2. ValidationBehavior
+   → Runs FluentValidation before handler
+   → Returns validation error if invalid (no handler call)
+
+WHY: Behaviors run automatically for every request.
+You never forget to validate or log.
+
+==================================================
+PHASE 5 — PERSISTENCE LAYER (DATABASE)
+======================================
+
+Goal: EF Core implementation
+
+1. Install:
+
+   * EF Core
+   * SQL Server or SQLite
+
+2. Create:
+
+   * AppDbContext
+
+3. Create DbSets:
+
+   * Users
+   * Todos
+
+4. Implement Repositories:
+
+   * UserRepository
+   * TodoRepository
+
+5. Add Migrations
+
+IMPORTANT:
+
+* Implements interfaces from Domain
+* EF never leaks into Application or Domain
+
+==================================================
+PHASE 6 — INFRASTRUCTURE LAYER
+==============================
+
+Goal: External services
+
+1. Implement:
+
+   * JwtService
+   * PasswordHasher
+
+2. JwtService:
+
+   * Generate token
+   * Use secret from config (see Phase 8 for secret management)
+
+3. PasswordHasher:
+
+   * Hash password
+   * Verify password
+
+==================================================
+PHASE 7 — PRESENTATION LAYER
+============================
+
+Goal: API controllers only
+
+1. Create:
+
+   * Controllers/
+
+     * AuthController
+     * TodoController
+
+2. Controllers SHOULD:
+
+   * Only call MediatR
+   * Map Result<T> to HTTP responses (200, 400, 404, etc.)
+   * NOT contain business logic
+
+3. Add:
+
+   * [Authorize] on Todo endpoints
+
+4. Create:
+
+   * CurrentUserService (reads userId from JWT claims)
+
+==================================================
+PHASE 8 — API PROJECT (THE COMPOSER)
+====================================
+
+Goal: Wire everything together
+
+1. Setup Program.cs:
+
+Register:
+
+* Application (MediatR, FluentValidation, Behaviors)
+* Infrastructure
+* Persistence
+* Presentation
+
+2. Add:
+
+* Controllers
+* Swagger
+* Authentication (JWT)
+* Authorization
+* Global Exception Middleware (catches unhandled exceptions)
+
+3. Middleware order (ORDER MATTERS):
+
+* UseSwagger
+* UseExceptionMiddleware   ← catches anything that slips through
+* UseAuthentication
+* UseAuthorization
+* MapControllers
+
+==================================================
+PHASE 9 — AUTHENTICATION (JWT)
+==============================
+
+1. Secret management:
+
+   DEV:  dotnet user-secrets set "Jwt:Secret" "your-secret"
+   PROD: environment variable or secrets manager
+   NEVER hardcode in appsettings.json
+
+2. Add to appsettings.json (non-secret fields only):
+
+   * Issuer
+   * Audience
+   * ExpiryMinutes
+
+3. Configure JWT in Program.cs
+
+4. Flow:
+   Register → Login → Get Token → Use Token in requests
+
+==================================================
+PHASE 10 — TEST YOUR API
+========================
+
+Using Swagger:
+
+1. Register user
+2. Login → copy token
+3. Authorize in Swagger (Bearer <token>)
+4. Test:
+
+   * Create Todo
+   * Get Todos
+   * Update
+   * Delete
+
+Also verify:
+   * Unauthenticated requests to Todo endpoints return 401
+   * Invalid input returns 400 with validation errors
+
+==================================================
+PHASE 11 — RULES YOU MUST FOLLOW
+=================================
+
+* Domain NEVER depends on anything
+* Application NEVER knows about EF
+* Controllers NEVER contain logic
+* Always go through MediatR
+* Respect CQRS (read != write)
+* Use Result<T> — don't throw for expected failures
+* Secrets never live in source code
+
+==================================================
+FINAL RESULT
+============
+
+You now have:
+
+* Clean Architecture project
+* CQRS with pipeline behaviors
+* JWT Authentication
+* Fully working API
+* Real-world structure
+* Consistent error handling
+
+==================================================
+OPTIONAL (NEXT LEVEL)
+=====================
+
+* Add Refresh Tokens
+* Add Roles (Admin/User) with policy-based auth
+* Add Pagination (cursor-based for real scale)
+* Add Outbox Pattern for domain events
+* Add Integration Tests (WebApplicationFactory)
+* Add Architecture Tests (NetArchTest — enforce layer rules automatically)
+
+==================================================
+END
+===

@@ -1,0 +1,34 @@
+hi claud i have problem i want to explain to you help with it:
+im trying to study backend development with c# dotnet so in the past few weeks iv studied bunch of stuff about it like...
+1) c# basics
+2) c# oop 
+3) linq
+4) EF core 
+
+the problem is that im still feel weakness about these things and the reason why thats happening simply because 
+i rely on ai to write the code for me and this is the worst thing happened to me iv studied the thing above 
+theoretically from the internet iv read these things from websites that provide tortillas about them but still im weak 
+
+iv build small projects but still im weak things dose not getting better ill give you small examples about what im in right now
+
+so i worked in the past few months on FastApi and n8n so i have good knowledge about apis and how to use them and how to 
+make simple apis but now im in dotnet filed and im using visual stdio i don't know how to open new project their 
+
+i don't know simple things like how to make authentication/authorization i don't know how to make Dependency injection
+i don't know how to design simple project how files should be organize 
+
+so i want you to help me im trying to find the good way to learn these things by practicing them...
+1) i want to master clean architecture especially CQRS pattern.
+2) i want to master things like connoting to data bases 
+3) i want to understand the authentication/authorization flow 
+4) i want to master Dependency injection 
+5) i want to master relationships between tables in database 
+6) i want to master how to make swagger in a good way 
+7) i want to master writing and editing code in c#
+8) i want to master the use of good patterns like visitor pattern, repository pattern
+9) i want to master building projects with good structure with (application, infrastructure, Domain, API, Persistence, presentation) CQRS pattern 
+10) debugging, database queries, design stored producers 
+i want to have true knowledge about these things and how can i use them and make them not just theoretical knowledge 
+what do you suggest 
+
+

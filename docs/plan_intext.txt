@@ -1,0 +1,157 @@
+# C# and .NET Fundamentals
+1. Introduction to .NET
+2. Solution and Project
+3. Variables
+4. Boolean Types & Operators
+5. Arrays
+6. Expressions
+7. Casting / Type Conversion
+8. Troubleshooting And Debugging
+
+# Intermediate - OOP and Structured Programming
+9. Field & Constant
+10. Methods
+11. Constructor
+12. Properties
+13. Indexers
+14. Delegate
+15. Events
+16. Operator Overloading
+17. Finalizer
+18. Nested Types
+19. Struct
+20. Enum
+21. Inheritance
+22. Interface
+
+# Advanced
+23. Generics
+24. Generic Delegate Types
+25. Exceptions
+26. Enumerators and Iterators
+27. XML Documentation
+28. Extension Methods
+29. Assemblies
+30. Reflection And Metadata
+31. Attributes
+32. Lists And Dictionaries
+33. Stack and Queue
+34. LinkedList, HashSet and SortedSet
+35. Stream I/O
+36. Threading
+37. Asynchronous Programming
+38. Serialization in .NET
+39. NuGet Packages
+40. Foreach / Yield Deep Dive
+41. Records
+42. Top Level Statement
+43. Nullable Types
+44. Strings Deep Dive
+45. StringBuilder Deep Dive
+46. Tuples
+
+# SQL Server and RDBMS
+47. SQL Server & Database
+48. Introduction To Database
+49. Database Normalization
+50. Data Manipulation Language (DML)
+51. Database Indexes
+52. Procedure, Functions And Views
+53. Manage Your Database
+54. Mastering DB Queries
+
+# Design Principles
+55. Introduction
+56. Encapsulate What Varies
+57. Favor Composition Over Inheritance
+58. Loose Vs. Tight Coupling
+59. SOLID - Single Responsibility Principle [SRP]
+60. SOLID - Open Closed Principle [OCP]
+61. SOLID - Liskov Substitution Principle [LSP]
+62. SOLID - Interface Segregation Principle [ISP]
+63. SOLID - Dependency Inversion Principle [DIP]
+64. KISS & YAGNI
+65. Data Clumps
+
+# Mastering LINQ
+66. Pure Vs. Impure Function
+67. Functional Programming
+68. Core Of LINQ
+69. Projection Operation
+70. Sorting Data
+71. Data Partitioning
+72. Quantifiers
+73. Grouping Data
+74. Join Operations
+75. Generation Operations
+76. Element Operations
+77. Equality Operations
+78. Concatenation
+79. Aggregate Operations
+80. Sets Operations
+81. Expression Trees
+82. IEnumerable Vs. IQueryable
+83. Converting Data Types
+84. Custom LINQ Extension Method
+85. LINQ Anatomy
+
+# Unit Testing and Software Testing
+86. Introduction
+87. Testing Code with Frameworks
+88. Unit Test Your Code
+89. Mocking Dependencies
+90. Fact, Theory & Code Coverage
+
+# Unified Modeling Language
+91. Introduction
+92. Class Diagram
+
+# dotnet CLI and VS Code
+93. Introduction to .NET CLI
+94. Introduction to VS Code
+
+# Code Takeaways
+95. Evil IF-Else
+96. Enum Alternatives
+97. Mutable Vs. Immutable
+98. Value Types Vs. Reference Types Deep Dive
+99. Write Code Like a Sentence
+
+# ADO.NET, ORM and EF Core
+100. Introduction to Data Access and ORM
+101. ADO.NET
+102. Dapper
+103. NHibernate
+104. EF Core Jump Start
+105. DbContext
+106. EF Core Configuration
+107. EF Core Reverse Engineering
+108. Entity Type and Mapping
+109. EF Migration #1
+110. EF Migration #2
+111. EF Migration #3
+112. Mapping Inheritance Strategy
+113. EF Create & Drop API
+114. Query Data Part #1
+115. Query Data Part #2
+116. Raw SQL Query
+117. Save Data
+118. Interceptors
+119. DB Transactions With EF Core
+
+# Design Patterns
+120. Introduction to Design Pattern
+121. Singleton
+122. Factory
+123. Strategy
+124. Builder
+125. Decorator
+
+# ASP.NET Core
+126. Overview
+127. Introduction to web development
+128. Web Essentials
+129. Tooling #1
+130. Tooling #2
+131. ASP.NET 101
+132. App Startup

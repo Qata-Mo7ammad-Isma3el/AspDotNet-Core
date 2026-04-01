@@ -1,0 +1,406 @@
+╔══════════════════════════════════════════════════════════════════════════════════╗
+║          CLEAN ARCHITECTURE WITH CQRS — PROJECT STRUCTURE REFERENCE           ║
+╚══════════════════════════════════════════════════════════════════════════════════╝
+
+A complete reference for the project's layered structure — from project root
+down to individual folders and their roles.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TABLE OF CONTENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  1. Top-level structure
+  2. Inside src/ — The four pillars
+  3. Dependency flow
+  4. Core layer — Domain & Application
+  5. Domain — folder reference
+  6. Application — folder reference
+  7. External layer — Infrastructure, Persistence, Presentation
+  8. API project — the entry point
+  9. Layer summary — quick reference
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 1  TOP-LEVEL STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Every file in the repo lives under one of two root folders.
+
+project/
+┣━━ src/    ← All production code. This is what gets compiled and deployed.
+┗━━ test/   ← All testing code. Runs in development/CI — never in production.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 2  INSIDE src/ — THE FOUR PILLARS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+project/
+┗━━ src/
+     ┣━━ Core/          Heart of your business — Domain entities, business rules,
+     ┃                  and Application use cases.
+     ┃                  Dependencies: ZERO — no external frameworks whatsoever.
+     ┃
+     ┣━━ External/      The outside world — Database, Email, Payment gateways,
+     ┃                  File storage, and other infrastructure concerns.
+     ┃                  Dependencies: implements interfaces defined in Core.
+     ┃
+     ┣━━ API/           The front door — ASP.NET Core Web API project.
+     ┃                  Controllers, middleware, and app startup configuration.
+     ┃                  Dependencies: depends on Core and External.
+     ┃
+     ┗━━ SharedKernel/  Common utilities — Reusable helpers, extensions, and
+                        cross-cutting concerns shared across all layers
+                        (logging, validation, etc.).
+                        Used by: all layers.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 3  DEPENDENCY FLOW — CRITICAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Dependencies always point INWARD. Outer layers know about inner layers,
+never the reverse. This is the core rule of Clean Architecture.
+
+          API  (Entry Point)
+                 |
+                 ▼
+         ┌───────┴───────┐
+         │               │
+         ▼               ▼
+       Core  ◄────── External
+         ▲               ▲
+         └───────┬───────┘
+                 │
+           SharedKernel
+           (used by all)
+
+  ✔  Golden rule: External depends on Core (Domain + Application).
+     Core defines interfaces — External implements them.
+     Core has zero knowledge of databases, emails, or HTTP.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 4  CORE LAYER — DOMAIN & APPLICATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Core splits into two sub-projects with a strict internal dependency rule:
+Application may reference Domain, but Domain references nothing.
+
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  Domain  (classlib) — "The Immutable Heart"                         │
+  │                                                                     │
+  │  Contains your business concepts. This code should work even if     │
+  │  you switched from ASP.NET to a console app.                        │
+  │                                                                     │
+  │  Key rule: NO dependencies — no EF Core, no JSON serialization,     │
+  │            no HTTP. Pure C# only.                                   │
+  └─────────────────────────────────────────────────────────────────────┘
+
+  ┌─────────────────────────────────────────────────────────────────────┐
+  │  Application  (classlib) — "The Orchestrator"                       │
+  │                                                                     │
+  │  Coordinates use cases. Knows WHAT to do, not HOW (external         │
+  │  details). Defines interfaces for external services like            │
+  │  IEmailService — but someone else (Infrastructure) implements them. │
+  │                                                                     │
+  │  Key rule: depends ONLY on Domain.                                  │
+  └─────────────────────────────────────────────────────────────────────┘
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 5  DOMAIN — FOLDER REFERENCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+src/Core/Domain/  (classlib)
+┣━━ Abstractions/         ← Base classes/interfaces for domain concepts
+┣━━ Constants/            ← Fixed business values (magic numbers as named constants)
+┣━━ DomainEvents/         ← "Something happened" notifications
+┣━━ Entities/             ← Objects with identity (User, Order, etc.)
+┣━━ Enums/                ← Named option sets (Status, Type, Role)
+┣━━ Errors/               ← Domain-specific error definitions
+┣━━ Extensions/           ← Extension methods for domain types
+┣━━ Helpers/              ← Static utility functions for domain logic
+┣━━ interfaces/           ← Contracts Domain needs (but others implement)
+┣━━ Localization/         ← Multi-language resources for errors/messages
+┣━━ Primitives/           ← Base types all domain objects inherit from
+┣━━ Repositories/         ← Repository interfaces (implemented in Persistence)
+┣━━ Requests/             ← DTOs for domain operations
+┣━━ Settings/             ← Domain configuration values
+┣━━ Shared/               ← Common domain utilities
+┣━━ ValueObjects/         ← Immutable objects compared by value (Money, Address)
+┗━━ AssemblyReference.cs  ← Marker for assembly scanning
+
+┌──────────────────┬─────────────────────────────────────────────────────┬────────────────────────────────────────────┐
+│ Folder           │ What it contains                                    │ Example                                    │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Abstractions/    │ Blueprints for base domain objects — Entity,        │ Entity<TId> base class all entities        │
+│                  │ ValueObject, AggregateRoot base classes             │ inherit from                               │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Constants/       │ Named magic numbers — business values that          │ MaxReservationDays = 30                    │
+│                  │ never change                                        │                                            │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ DomainEvents/    │ News bulletins in business language — what          │ ReservationCreatedEvent,                   │
+│                  │ happened, not how to react                          │ PaymentFailedEvent                         │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Entities/        │ Objects with ID cards — tracked over time,          │ User, ServiceProvider, Reservation         │
+│                  │ compared by identity                                │                                            │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Enums/           │ Pick-from-these-options sets — closed sets of       │ ReservationStatus.Pending,                 │
+│                  │ named choices                                       │ UserType.Admin                             │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Errors/          │ Typed error definitions — what went wrong,          │ DomainErrors.User.NotFound                 │
+│                  │ in domain language                                  │                                            │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Extensions/      │ New tricks for existing types — extension           │ string.ToNormalizedEmail()                 │
+│                  │ methods on domain objects                           │                                            │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Helpers/         │ Static toolbox — pure functions with no             │ DateHelper.IsWeekend(),                    │
+│                  │ side effects                                        │ PriceCalculator                            │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ interfaces/      │ Contracts the domain needs but doesn't              │ IDomainEventDispatcher,                    │
+│                  │ implement itself                                    │ ICurrentUserService                        │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Localization/    │ Speak the user's language — Arabic/English          │ ErrorMessages.ar.resx,                     │
+│                  │ error message resources                             │ ErrorMessages.en.resx                      │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Primitives/      │ DNA of all domain objects — abstract base           │ Entity, ValueObject, DomainEvent           │
+│                  │ types everything inherits                           │ base classes                               │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Repositories/    │ Repository interfaces — defined here,               │ IUserRepository,                           │
+│                  │ implemented in Persistence                          │ IReservationRepository                     │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Requests/        │ Input packages — data coming into domain            │ CreateReservationRequest                   │
+│                  │ operations                                          │                                            │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Settings/        │ Tunable business rules bound from                   │ ReservationSettings                        │
+│                  │ configuration                                       │ .MaxAdvanceBookingDays                     │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ Shared/          │ Common domain utilities used across                 │ Guard.AgainstNull(), Ensure                │
+│                  │ the whole domain                                    │                                            │
+├──────────────────┼─────────────────────────────────────────────────────┼────────────────────────────────────────────┤
+│ ValueObjects/    │ Compared by content, not ID — immutable,            │ Money, EmailAddress, PhoneNumber           │
+│                  │ no identity of their own                            │                                            │
+└──────────────────┴─────────────────────────────────────────────────────┴────────────────────────────────────────────┘
+
+  ℹ  AssemblyReference.cs — An empty marker class used by other projects to
+     scan or reference this assembly via reflection. Enables MediatR and
+     EF Core to find types by scanning the assembly.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 6  APPLICATION — FOLDER REFERENCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Application orchestrates use cases using MediatR and FluentValidation.
+It talks TO Domain and ABOUT external services — but never AS them.
+
+src/Core/Application/  (classlib)
+┣━━ Abstractions/           ← Interfaces for external services
+┃                             (defined here, implemented in External)
+┣━━ Behaviors/              ← Pipeline middleware — runs before/after every request
+┣━━ UseCases/               ← All business operations — one folder per feature
+┃      ┗━━ [Feature]/       ← e.g. Reservation/, User/, Payment/
+┃              ┣━━ Commands/ ← Write operations: Create, Update, Delete
+┃              ┣━━ Queries/  ← Read operations: Get, List, Search
+┃              ┗━━ Responses/← Output DTOs returned to the caller
+┣━━ Visitors/               ← Double-dispatch pattern (advanced, rarely needed)
+┣━━ AssemblyReference.cs    ← Marker for assembly scanning
+┗━━ DependencyInjection.cs  ← Registers all services in the DI container
+
+┌────────────────────────┬───────────────────────────────────────────────┬───────────────────────────────────────────┐
+│ Folder                 │ What it contains                              │ Example                                   │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ Abstractions/          │ Shopping list for the external world —        │ IEmailService, IPaymentGateway,           │
+│                        │ interfaces Application needs but doesn't      │ IFileStorage                              │
+│                        │ implement                                     │                                           │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ Behaviors/             │ Auto-run wrappers — MediatR pipeline          │ Validation → Logging →                    │
+│                        │ behaviours that execute around every request  │ Transaction → Handler                     │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ UseCases/[Feature]/    │ What the app actually does — one folder       │ Reservation/, User/, Payment/             │
+│                        │ per business domain area                      │                                           │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│   Commands/            │ Write operations that change state —          │ CreateReservationCommand,                 │
+│                        │ IRequest<Result> + IRequestHandler            │ CancelReservationCommand                  │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│   Queries/             │ Read operations that never mutate state —     │ GetReservationByIdQuery,                  │
+│                        │ safe to cache, optimised fast path            │ ListUserReservationsQuery                 │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│   Responses/           │ Output DTOs — shaped data returned from       │ ReservationResponse,                      │
+│                        │ queries and commands                          │ UserSummaryResponse                       │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ Visitors/              │ Advanced double-dispatch pattern for          │ —                                         │
+│                        │ operating on object hierarchies               │                                           │
+├────────────────────────┼───────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ DependencyInjection.cs │ "Wire me up!" — the extension method called   │ services.AddApplication()                 │
+│                        │ from Program.cs to register all services      │                                           │
+└────────────────────────┴───────────────────────────────────────────────┴───────────────────────────────────────────┘
+
+  ⚡  CQRS in practice: Every feature folder keeps Commands (writes) and
+     Queries (reads) completely separate. Commands change state and return
+     minimal data. Queries are read-only and can be optimised independently —
+     different databases, caching, projections.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 7  EXTERNAL LAYER — INFRASTRUCTURE, PERSISTENCE, PRESENTATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+External is where all third-party dependencies live. It implements the
+interfaces defined in Core. Three sub-projects with distinct responsibilities.
+
+src/External/
+┣━━ Infrastructure  (classlib)   ← External services
+┃       ┣━━ BackgroundJobs/       ← Hangfire/Quartz scheduled tasks
+┃       ┣━━ Helper/
+┃       ┃     ┣━━ Email/          ← SendGrid/SMTP implementation
+┃       ┃     ┣━━ Exporter/       ← Excel/PDF generation
+┃       ┃     ┣━━ FileHelpers/    ← File upload & download
+┃       ┃     ┣━━ Image/          ← Image processing & resizing
+┃       ┃     ┣━━ Importer/       ← CSV/Excel data import
+┃       ┃     ┣━━ Notification/   ← Push notifications, SMS
+┃       ┃     ┗━━ PaymentGateway/ ← Stripe, PayPal integration
+┃       ┣━━ Localization/         ← Resource files (ar, en)
+┃       ┣━━ Resources/            ← Embedded files, templates
+┃       ┣━━ Services/             ← External API clients
+┃       ┗━━ SignalR/              ← Real-time notifications
+┃
+┣━━ Persistence  (classlib)      ← Database access (EF Core, Repositories)
+┃       ┣━━ Interceptors/         ← EF Core auto-magic (auditing, soft delete)
+┃       ┣━━ Migrations/           ← Database schema versions
+┃       ┣━━ Outbox/               ← Reliable event publishing (transactional)
+┃       ┗━━ Repositories/         ← Concrete implementations of domain repos
+┃
+┗━━ Presentation  (classlib)     ← API concerns (Controllers, Filters, Auth)
+        ┣━━ Abstractions/         ← Base controller types, API wrappers
+        ┣━━ Attribute/            ← Custom [Authorize], [Validate] attributes
+        ┣━━ Controllers/          ← API endpoints (minimal APIs or controllers)
+        ┗━━ Services/             ← HTTP-specific services (CurrentUserService)
+
+  ┌───────────────────────┬─────────────────────────────────────────────────────┐
+  │ Sub-project           │ Role & key responsibility                           │
+  ├───────────────────────┼─────────────────────────────────────────────────────┤
+  │ Infrastructure        │ Implements IEmailService, IPaymentGateway, etc.     │
+  │                       │ Email, SMS, files, background jobs, SignalR.        │
+  ├───────────────────────┼─────────────────────────────────────────────────────┤
+  │ Persistence           │ Implements IUserRepository, etc. DbContext,         │
+  │                       │ migrations, auditing interceptors, outbox pattern.  │
+  ├───────────────────────┼─────────────────────────────────────────────────────┤
+  │ Presentation          │ Controllers, custom attributes, base API types,     │
+  │                       │ HTTP-specific services. Depends on Application.     │
+  └───────────────────────┴─────────────────────────────────────────────────────┘
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 8  API PROJECT — THE ENTRY POINT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+The API project is the composition root — it wires up all layers, configures
+the middleware pipeline, and starts the server.
+
+src/API/  (webapi)
+┣━━ .config/           ← dotnet-tools configuration
+┣━━ wwwroot/           ← Static files (images, uploads)
+┣━━ Models/            ← Thin request/response DTOs (API-only)
+┣━━ Properties/        ← launchSettings.json (dev URLs, ports)
+┣━━ bin/               ← Compiled output (auto-generated — gitignore this)
+┣━━ obj/               ← Build artifacts (auto-generated — gitignore this)
+┣━━ Program.cs         ← The composer — wires everything together
+┗━━ appsettings.json   ← Runtime configuration
+
+────────────────────────────────────────────────
+Program.cs — The Composer
+────────────────────────────────────────────────
+
+Think of it as: the conductor of an orchestra.
+Brings all layers together and configures the pipeline.
+
+  var builder = WebApplication.CreateBuilder(args);
+
+  // 1. ADD SERVICES — DI container setup
+  builder.Services
+      .AddApplication()       // from Application layer
+      .AddInfrastructure()    // from Infrastructure layer
+      .AddPersistence()       // from Persistence layer
+      .AddPresentation();     // from Presentation layer
+
+  builder.Services.AddControllers();
+  builder.Services.AddAuthentication();
+  builder.Services.AddAuthorization();
+
+  // 2. BUILD APP
+  var app = builder.Build();
+
+  // 3. CONFIGURE MIDDLEWARE PIPELINE (order matters!)
+  if (app.Environment.IsDevelopment())
+  {
+      app.UseSwagger();
+      app.UseSwaggerUI();
+  }
+
+  app.UseHttpsRedirection();
+  app.UseCors();
+  app.UseAuthentication();    // Who are you?
+  app.UseAuthorization();     // What can you do?
+  app.MapControllers();       // Wire up API routes
+
+  // 4. RUN
+  app.Run();
+
+────────────────────────────────────────────────
+appsettings.json — Configuration
+────────────────────────────────────────────────
+
+  {
+    "ConnectionStrings": {
+      "DefaultConnection": "Server=...;Database=MyApp;..."
+    },
+    "EmailSettings": {
+      "SendGridKey": "secret-key-here",
+      "FromEmail": "noreply@myapp.com"
+    },
+    "JwtSettings": {
+      "Secret": "super-secret-key",
+      "ExpiryMinutes": 60
+    },
+    "Logging": {
+      "LogLevel": {
+        "Default": "Information"
+      }
+    }
+  }
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+§ 9  LAYER SUMMARY — QUICK REFERENCE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+┌────────────────┬───────────────┬──────────────────┬──────────────────────────────────┐
+│ Layer          │ Project Type  │ References       │ Key Files                        │
+├────────────────┼───────────────┼──────────────────┼──────────────────────────────────┤
+│ API            │ Web (Startup) │ All layers       │ Program.cs, appsettings.json     │
+├────────────────┼───────────────┼──────────────────┼──────────────────────────────────┤
+│ Presentation   │ ClassLib      │ Application      │ Controllers, Attributes          │
+├────────────────┼───────────────┼──────────────────┼──────────────────────────────────┤
+│ Application    │ ClassLib      │ Domain           │ UseCases, Behaviors, Abstractions│
+├────────────────┼───────────────┼──────────────────┼──────────────────────────────────┤
+│ Infrastructure │ ClassLib      │ Application      │ Email, Payment, Background Jobs  │
+├────────────────┼───────────────┼──────────────────┼──────────────────────────────────┤
+│ Persistence    │ ClassLib      │ Application      │ DbContext, Repositories,         │
+│                │               │                  │ Migrations                       │
+├────────────────┼───────────────┼──────────────────┼──────────────────────────────────┤
+│ Domain         │ ClassLib      │ None             │ Entities, ValueObjects,          │
+│                │               │                  │ DomainEvents                     │
+└────────────────┴───────────────┴──────────────────┴──────────────────────────────────┘
+
+  ✔  Key invariant 1: Domain has zero dependencies — it is the foundation
+     everything else is built on.
+
+  ✔  Key invariant 2: Dependency direction always points inward — outer layers
+     depend on inner, never the reverse.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+END OF DOCUMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

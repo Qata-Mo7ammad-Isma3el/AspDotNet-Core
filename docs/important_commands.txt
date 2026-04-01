@@ -1,0 +1,86 @@
+╔══════════════════════════════════════════════╗
+║         .NET in VSCode — Command Reference   ║
+╚══════════════════════════════════════════════╝
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SETUP
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Install .NET SDK
+  dotnet --version                  check installation
+
+  Extensions to install:
+    → C#
+    → C# Dev Kit
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  CREATE PROJECTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet new list                   list all templates
+  dotnet new webapi -n TodoApp      create web API project
+  dotnet new classlib -n Domain     create class library
+  dotnet new xunit -n Tests         create test project
+  dotnet new class -n BaseEntity    create class 
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  SOLUTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet new sln -n TodoApp         create solution
+  dotnet sln add **/*.csproj        add all projects
+  dotnet sln add path/to/x.csproj   add specific project
+  dotnet sln remove path/to/x.csproj
+  dotnet sln list                   list projects
+note that to use command <dotnet sln add **/*.csproj> this into the PowerShall it wont work
+go to git bash and first write this command shopt -s globstar then it will work 
+PowerShell does not expand the recursive ** glob automatically by default for external commands.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  REFERENCES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet add Application reference Domain
+  (adds Domain as a reference to Application)
+  • using it in git bash
+  dotnet add Infrastructure reference ../Core/Application/Application.csproj
+  • for webapi project use just 
+  dotnet add reference ../Core/Application/Application.csproj 
+
+  if your inside the file just use:
+  dotnet add reference ../../Shared/SharedKernel/SharedKernel.csproj
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  PACKAGES (NuGet)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet add package MediatR
+  dotnet remove package MediatR
+  dotnet list package
+  dotnet restore
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  BUILD & RUN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet build
+  dotnet run
+  dotnet run --project Api          run specific project
+  dotnet run --environment Development
+
+  Hot reload:
+  dotnet tool install -g dotnet-watch
+  dotnet watch run
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  TESTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet test
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ENTITY FRAMEWORK
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet tool install --global dotnet-ef
+  dotnet ef migrations add InitialCreate
+  dotnet ef database update
+  dotnet ef migrations remove
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  INSPECT & DEPLOY
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  dotnet --info                     show project info
+  dotnet --list-sdks                list installed SDKs
+  dotnet publish -c Release         publish for deployment
